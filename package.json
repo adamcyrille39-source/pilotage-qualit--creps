@@ -1,0 +1,14 @@
+{
+  "name": "pilotage-qualite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pilotage qualité Qualiopi multi-grilles (Kaliop & Moi) : application chiffrée hébergée sur Netlify",
+  "type": "module",
+  "scripts": {
+    "build": "sh build.sh",
+    "dev": "node devserver.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}
