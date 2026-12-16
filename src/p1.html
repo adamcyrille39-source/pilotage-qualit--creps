@@ -190,7 +190,7 @@ footer .brand{color:var(--hv);font-size:24px}
     </div>
     <!-- connexion -->
     <form id="fLogin" class="hide" autocomplete="on">
-      <label>Identifiant<input id="lgId" required autocomplete="username" autocapitalize="off"></label>
+      <label>Identifiant ou adresse e-mail<input id="lgId" required autocomplete="username" autocapitalize="off"></label>
       <label>Mot de passe<input id="lgPass" type="password" required autocomplete="current-password"></label>
       <div class="err" id="lgErr" role="alert"></div>
       <button class="pri" type="submit" id="lgGo" style="width:100%;justify-content:center;margin-top:6px">Se connecter</button>
@@ -210,7 +210,7 @@ footer .brand{color:var(--hv);font-size:24px}
     <!-- clé de secours -->
     <form id="fRecover" class="hide" autocomplete="off">
       <p class="small">Saisissez la clé de secours de l'établissement pour définir un nouveau mot de passe sur un compte.</p>
-      <label>Identifiant du compte<input id="rcId" required autocapitalize="off"></label>
+      <label>Identifiant du compte (ou son adresse e-mail)<input id="rcId" required autocapitalize="off"></label>
       <label>Clé de secours<input id="rcKey" required autocapitalize="characters"></label>
       <label>Nouveau mot de passe (10 caractères minimum)<input id="rcP" type="password" minlength="10" required autocomplete="new-password"></label>
       <label>Confirmation<input id="rcPb" type="password" minlength="10" required autocomplete="new-password"></label>

@@ -50,6 +50,8 @@ async function verify(req) {
   if (!same(mac, createHmac('sha256', k).update(body).digest('base64url'))) return null;
   try { const p = JSON.parse(Buffer.from(body, 'base64url').toString()); return p.exp > Date.now() ? p : null; } catch { return null; }
 }
+// Un compte se retrouve par son identifiant ou par son adresse e-mail.
+const findAcc = (v, x) => { const k = cleanId(x); return v && k ? v.accounts.find((a) => a.id === k || (a.email && a.email.toLowerCase() === k)) : null; };
 const meta = (a) => ({ id: a.id, nom: a.nom || '', email: a.email || '', role: a.role, admin: !!a.admin, created: a.created });
 const fakeSalt = async (id) => createHmac('sha256', await secret()).update('salt:' + id).digest('base64').slice(0, 24);
 
@@ -105,14 +107,14 @@ export default async (req) => {
     // ---------- connexion ----------
     if (path === '/salt' && method === 'POST') {
       const v = await loadVault(); const id = cleanId(body.id);
-      const a = v && v.accounts.find((x) => x.id === id);
+      const a = findAcc(v, body.id);
       return json({ salt: a ? a.salt : await fakeSalt(id) });
     }
     if (path === '/login' && method === 'POST') {
       const v = await loadVault(); if (!v) return err(404, "L'espace n'est pas encore créé.");
-      const id = cleanId(body.id), f = v.fails[id] || { n: 0, until: 0 };
+      const a0 = findAcc(v, body.id), id = a0 ? a0.id : cleanId(body.id), f = v.fails[id] || { n: 0, until: 0 };
       if (f.until > Date.now()) return err(429, 'Trop de tentatives : réessayez dans quelques minutes.');
-      const a = v.accounts.find((x) => x.id === id);
+      const a = a0;
       if (!a || !isAuth(body.auth) || !same(sha(body.auth), a.auth)) {
         f.n++; if (f.n >= 5) { f.until = Date.now() + 10 * 60 * 1000; f.n = 0; }
         v.fails[id] = f; await saveVault(v);
@@ -133,8 +135,9 @@ export default async (req) => {
       const f = v.fails['#recovery'] || { n: 0, until: 0 };
       if (f.until > Date.now()) return err(429, 'Trop de tentatives : réessayez plus tard.');
       if (!isAuth(body.rauth) || !same(sha(body.rauth), v.recovery.auth)) { f.n++; if (f.n >= 5) { f.until = Date.now() + 30 * 60 * 1000; f.n = 0; } v.fails['#recovery'] = f; await saveVault(v); return err(401, 'Clé de secours incorrecte.'); }
-      const a = v.accounts.find((x) => x.id === cleanId(body.id));
-      if (!a) return err(404, 'Identifiant inconnu.');
+      const a = findAcc(v, body.id);
+      // la clé de secours vient d'être vérifiée : on peut rappeler les identifiants existants
+      if (!a) return err(404, 'Identifiant inconnu. Comptes existants : ' + v.accounts.map((x) => x.id + (x.email ? ' (' + x.email + ')' : '')).join(', ') + '.');
       if (!isSalt(body.salt) || !isWrap(body.wrap) || !isAuth(body.auth)) return err(400, 'Données invalides.');
       Object.assign(a, { salt: body.salt, wrap: body.wrap, auth: sha(body.auth) }); delete v.fails[a.id]; delete v.fails['#recovery'];
       await saveVault(v);
@@ -143,8 +146,8 @@ export default async (req) => {
 
     // ---------- mot de passe oublié : prévient les gestionnaires ----------
     if (path === '/forgot' && method === 'POST') {
-      const v = await loadVault(); const id = cleanId(body.id);
-      const a = v && v.accounts.find((x) => x.id === id);
+      const v = await loadVault();
+      const a = findAcc(v, body.id);
       let mailed = false;
       if (a) for (const g of v.accounts.filter((x) => x.admin && x.email)) {
         mailed = (await sendMail(g.email, `Demande de réinitialisation · ${v.org}`, mailFrame('Mot de passe oublié', `<p>L'utilisateur <b>${esc(a.nom || a.id)}</b> (identifiant <b>${esc(a.id)}</b>) demande la réinitialisation de son mot de passe.</p><p>Connectez-vous à <a href="${origin}">l'outil</a>, menu <b>Accès</b>, puis « Réinitialiser » sur son compte.</p>`))) || mailed;

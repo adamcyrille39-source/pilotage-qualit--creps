@@ -38,7 +38,7 @@ $('#lgRecov').onclick=()=>{$('#rcId').value=$('#lgId').value;showForm('fRecover'
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showForm('fLogin'));
 $('#fRecover').addEventListener('submit',async e=>{e.preventDefault();const er=$('#rcErr'),p=$('#rcP').value;if(p.length<10||p!==$('#rcPb').value)return er.textContent='Mot de passe trop court ou confirmation différente.';
   er.textContent='Vérification…';try{const rc=await api('/recovery',{});const d=await derive(normCode($('#rcKey').value),rc.salt);let raw;try{raw=await aesDec(d.kek,rc.wrap)}catch(x){throw new Error('Clé de secours incorrecte.')}
-    const acc=await wrapRaw(p,raw);await api('/recover',{id:$('#rcId').value.trim().toLowerCase(),rauth:d.auth,...acc});er.textContent='';toast('Mot de passe défini : connectez-vous');$('#lgId').value=$('#rcId').value;showForm('fLogin')}catch(x){er.textContent=x.message}});
+    const acc=await wrapRaw(p,raw);await api('/recover',{id:$('#rcId').value.trim().toLowerCase(),rauth:d.auth,...acc});er.textContent='';$('#lgId').value=$('#rcId').value.trim();showForm('fLogin');$('#lgErr').textContent='';$('#lgErr').insertAdjacentHTML('afterbegin','');toast('Nouveau mot de passe enregistré : connectez-vous');$('#lgPass').focus()}catch(x){er.textContent=x.message;er.scrollIntoView({block:'center'})}});
 let INV=null;
 async function showInvite(iid,part){$('#lgTitle').textContent='Activer mon accès';
   try{INV={...(await api('/invite/get',{iid})),iid,part}}catch(e){$('#lgWait').classList.remove('hide');$('#lgWait').textContent=e.message;return}
